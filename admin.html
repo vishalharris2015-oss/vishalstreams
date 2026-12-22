@@ -121,7 +121,12 @@ dialog h2{font-size:20px;margin-bottom:18px}
     video: { promotional: "Promotional", institutional: "Institutional", cinematic: "Cinematic", reels: "Reels", motion: "Motion graphics", creative: "Creative" }
   };
   const EXT = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
-  const mimeOf = (f) => f.type || EXT[f.name.split(".").pop().toLowerCase()] || "";
+  const mimeOf = (f) => {
+    const ext = f.name.split(".").pop().toLowerCase();
+    const known = EXT[ext] || "";
+    // Prefer a browser MIME only when it matches the selected file extension.
+    return known || f.type || "application/octet-stream";
+  };
   const baseName = (f) => f.name.replace(/\.[^.]+$/, "");
   const enc = (s) => encodeURIComponent(s || "");
   const token = () => sessionStorage.getItem("pf_token");
@@ -145,7 +150,17 @@ dialog h2{font-size:20px;margin-bottom:18px}
     return new Promise((resolve) => {
       const el = isVideo ? document.createElement("video") : new Image();
       const url = URL.createObjectURL(file);
-      const done = (w, h) => { URL.revokeObjectURL(url); resolve({ w, h }); };
+      let finished = false;
+      const done = (w, h) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        el.onload = el.onerror = el.onloadedmetadata = null;
+        URL.revokeObjectURL(url);
+        resolve({ w: Number(w) || 0, h: Number(h) || 0 });
+      };
+      // Some codecs do not expose metadata in the browser. Do not let that block upload.
+      const timer = setTimeout(() => done(0, 0), 5000);
       if (isVideo) { el.preload = "metadata"; el.muted = true; el.onloadedmetadata = () => done(el.videoWidth, el.videoHeight); }
       else el.onload = () => done(el.naturalWidth, el.naturalHeight);
       el.onerror = () => done(0, 0);
@@ -157,15 +172,22 @@ dialog h2{font-size:20px;margin-bottom:18px}
     return new Promise((resolve, reject) => {
       const v = document.createElement("video");
       const url = URL.createObjectURL(file);
+      let finished = false;
+      const cleanup = () => { clearTimeout(timer); v.onloadeddata = v.onseeked = v.onerror = null; URL.revokeObjectURL(url); };
+      const fail = () => { if (finished) return; finished = true; cleanup(); reject(new Error("Thumbnail unavailable; video itself can still be uploaded")); };
+      const timer = setTimeout(fail, 8000);
       v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
-      const fail = () => { URL.revokeObjectURL(url); reject(new Error("no frame")); };
-      v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 1) / 2); };
+      v.onloadeddata = () => { try { v.currentTime = Math.min(1, (v.duration || 1) / 2); } catch { fail(); } };
       v.onseeked = () => {
         const c = document.createElement("canvas");
         c.width = v.videoWidth; c.height = v.videoHeight;
         if (!c.width) return fail();
         c.getContext("2d").drawImage(v, 0, 0);
-        c.toBlob((b) => { URL.revokeObjectURL(url); b ? resolve(b) : fail(); }, "image/jpeg", 0.9);
+        c.toBlob((b) => {
+          if (finished) return;
+          if (!b) return fail();
+          finished = true; cleanup(); resolve(b);
+        }, "image/jpeg", 0.9);
       };
       v.onerror = fail;
     });
