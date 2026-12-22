@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portfolio admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0c0c0c;--mute:#77776f;--line:#e6e5df;--tile:#f2f1ed;--bad:#b42318;--ok:#17703a}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
+h1,h2{font-family:Archivo,Helvetica,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 32px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+.brand{font:800 17px Archivo;font-stretch:112%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border:1px solid var(--ink);background:#fff;cursor:pointer;font-weight:600;font-size:14px;text-decoration:none;transition:background .2s,color .2s}
+.btn:hover{background:var(--ink);color:#fff}
+.btn.solid{background:var(--ink);color:#fff}.btn.solid:hover{background:#333}
+.btn.danger{border-color:var(--bad);color:var(--bad)}.btn.danger:hover{background:var(--bad);color:#fff}
+.btn.small{padding:8px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed;background:#fff;color:var(--ink)}
+.wrap{max-width:1200px;margin:0 auto;padding:32px}
+.login{max-width:380px;margin:80px auto;padding:32px;border:1px solid var(--line)}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.tabs button{background:none;border:0;padding:14px 0;cursor:pointer;color:var(--mute);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:48px;align-items:start}
+.box{border:1px solid var(--line);padding:24px}
+.box h2{font-size:19px;margin-bottom:18px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;margin-bottom:16px}
+input[type=text],input[type=password],select,textarea{width:100%;padding:11px 12px;border:1px solid #d6d5cf;background:#fff;font-weight:400;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+textarea{min-height:90px;resize:vertical}
+.pick{display:block;border:1px dashed #b9b8b1;padding:22px 16px;text-align:center;color:var(--mute);font-size:14px;margin-bottom:18px;cursor:pointer;font-weight:400}
+.pick:hover{border-color:var(--ink);color:var(--ink)}
+.pick input{display:none}
+.pick .sel{display:block;margin-top:8px;color:var(--ink);font-weight:600}
+.msg{margin-top:14px;font-size:14px;min-height:20px;word-break:break-word}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.count{font-size:14px;color:var(--mute);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+.item{border:1px solid var(--line);display:flex;flex-direction:column;background:#fff}
+.thumb{background:var(--tile);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:contain}
+.info{padding:12px 14px 6px}
+.info b{display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.info small{color:var(--mute);font-size:12px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 12px}
+.empty{color:var(--mute);padding:48px 0;grid-column:1/-1}
+.profile-preview{aspect-ratio:4/5;background:var(--tile);margin-bottom:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.profile-preview img{width:100%;height:100%;object-fit:contain}
+.note{color:var(--mute);font-size:14px}
+dialog{border:1px solid var(--line);padding:28px;width:min(540px,94vw);color:var(--ink)}
+dialog::backdrop{background:rgba(12,12,12,.4)}
+dialog h2{font-size:20px;margin-bottom:18px}
+.row{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.row .left,.row .right{display:flex;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;padding:14px 18px;font-size:14px;max-width:360px;z-index:20;transform:translateY(20px);opacity:0;transition:all .35s;pointer-events:none}
+.toast.show{transform:none;opacity:1}
+.toast.bad{background:var(--bad)}
+@media (max-width:880px){.layout{grid-template-columns:1fr;gap:28px}.top,.wrap{padding-left:18px;padding-right:18px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="brand">PORTFOLIO ADMIN</span>
+  <div class="row" style="margin:0">
+    <a class="btn small" href="/">View site</a>
+    <button class="btn small hidden" id="logout" type="button">Log out</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="login" class="login">
+    <h2 style="font-size:22px;margin-bottom:6px">Log in</h2>
+    <p class="note" style="margin-bottom:22px">Enter the admin password set when the server was started.</p>
+    <form id="login-form">
+      <label>Password<input type="password" name="pw" required autocomplete="current-password"></label>
+      <button class="btn solid" type="submit" style="width:100%">Log in</button>
+      <div class="msg bad" id="login-msg"></div>
+    </form>
+  </section>
+
+  <section id="app" class="hidden">
+    <nav class="tabs" role="tablist">
+      <button role="tab" type="button" data-tab="graphic" aria-selected="true">Graphic design</button>
+      <button role="tab" type="button" data-tab="video" aria-selected="false">Video editing</button>
+      <button role="tab" type="button" data-tab="profile" aria-selected="false">Profile photo</button>
+    </nav>
+    <div id="content"></div>
+  </section>
+</main>
+
+<dialog id="edit">
+  <h2>Edit project</h2>
+  <form id="edit-form" method="dialog">
+    <label>Title<input type="text" name="title" required></label>
+    <label>Category<select name="category"></select></label>
+    <label>Description<textarea name="description"></textarea></label>
+    <div class="row">
+      <button class="btn danger" type="button" id="edit-delete">Delete project</button>
+      <div class="right">
+        <button class="btn" type="button" id="edit-cancel">Cancel</button>
+        <button class="btn solid" type="submit">Save changes</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const LABELS = {
+    graphic: { posters: "Posters", ads: "Advertisements", social: "Social media creatives", graphic: "Graphic designs", photo: "Photo editing" },
+    video: { promotional: "Promotional", institutional: "Institutional", cinematic: "Cinematic", reels: "Reels", motion: "Motion graphics", creative: "Creative" }
+  };
+  const EXT = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
+  const mimeOf = (f) => f.type || EXT[f.name.split(".").pop().toLowerCase()] || "";
+  const baseName = (f) => f.name.replace(/\.[^.]+$/, "");
+  const enc = (s) => encodeURIComponent(s || "");
+  const token = () => sessionStorage.getItem("pf_token");
+  let tab = "graphic", projects = [], settings = {}, current = null;
+
+  function toast(msg, bad) {
+    const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : "");
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = "toast"), 3200);
+  }
+  async function api(url, opts = {}) {
+    const headers = { ...(opts.headers || {}) };
+    if (token()) headers.Authorization = "Bearer " + token();
+    const r = await fetch(url, { ...opts, headers });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401 && token()) { logout(); throw new Error("Session ended. Please log in again."); }
+    if (!r.ok) throw new Error(data.error || "Request failed (" + r.status + ")");
+    return data;
+  }
+  // Read width and height from an image or video so the site can keep the true aspect ratio
+  function measure(file, isVideo) {
+    return new Promise((resolve) => {
+      const el = isVideo ? document.createElement("video") : new Image();
+      const url = URL.createObjectURL(file);
+      const done = (w, h) => { URL.revokeObjectURL(url); resolve({ w, h }); };
+      if (isVideo) { el.preload = "metadata"; el.muted = true; el.onloadedmetadata = () => done(el.videoWidth, el.videoHeight); }
+      else el.onload = () => done(el.naturalWidth, el.naturalHeight);
+      el.onerror = () => done(0, 0);
+      el.src = url;
+    });
+  }
+  // Take a still frame from a video to use as its thumbnail
+  function videoFrame(file) {
+    return new Promise((resolve, reject) => {
+      const v = document.createElement("video");
+      const url = URL.createObjectURL(file);
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+      const fail = () => { URL.revokeObjectURL(url); reject(new Error("no frame")); };
+      v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 1) / 2); };
+      v.onseeked = () => {
+        const c = document.createElement("canvas");
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        if (!c.width) return fail();
+        c.getContext("2d").drawImage(v, 0, 0);
+        c.toBlob((b) => { URL.revokeObjectURL(url); b ? resolve(b) : fail(); }, "image/jpeg", 0.9);
+      };
+      v.onerror = fail;
+    });
+  }
+
+  function login(t) { sessionStorage.setItem("pf_token", t); $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#logout").classList.remove("hidden"); render(); }
+  function logout() { api("/api/logout", { method: "POST" }).catch(() => {}); sessionStorage.removeItem("pf_token"); $("#app").classList.add("hidden"); $("#logout").classList.add("hidden"); $("#login").classList.remove("hidden"); }
+  $("#logout").onclick = logout;
+  $("#login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pw = new FormData(e.target).get("pw");
+    try {
+      const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      $("#login-msg").textContent = ""; login(d.token);
+    } catch (err) { $("#login-msg").textContent = err.message || "Could not log in. Is the server running?"; }
+  });
+
+  async function loadAll() {
+    const [p, s] = await Promise.all([fetch("/api/projects").then((r) => r.json()), fetch("/api/settings").then((r) => r.json())]);
+    projects = p.projects; settings = s;
+  }
+  async function render() {
+    if (!token()) return;
+    await loadAll().catch(() => toast("Could not load projects. Is the server running?", true));
+    document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+    if (tab === "profile") return renderProfile();
+    return renderSection();
+  }
+  document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; render(); }));
+
+  function options(section, selected) {
+    return Object.entries(LABELS[section]).map(([k, v]) => `<option value="${k}" ${k === selected ? "selected" : ""}>${esc(v)}</option>`).join("");
+  }
+  function renderSection() {
+    const isVideo = tab === "video";
+    const list = projects.filter((p) => p.section === tab);
+    $("#content").innerHTML = `
+      <div class="layout">
+        <form class="box" id="upload-form">
+          <h2>${isVideo ? "Upload videos" : "Upload designs"}</h2>
+          <label class="pick">Choose ${isVideo ? "videos (MP4, MOV, WebM)" : "images (JPG, PNG, WebP, GIF)"}, one or many
+            <input type="file" name="files" multiple required accept="${isVideo ? "video/*" : "image/*"}">
+            <span class="sel" id="picked">No files selected</span>
+          </label>
+          <label>Category<select name="category">${options(tab, isVideo ? "institutional" : "posters")}</select></label>
+          <label>Title<input type="text" name="title" placeholder="Leave blank to use the file name"></label>
+          <label>Description<textarea name="description" placeholder="Short description shown on the site"></textarea></label>
+          <button class="btn solid" type="submit" id="upload-btn" style="width:100%">Upload</button>
+          <div class="msg" id="upload-msg"></div>
+        </form>
+        <div>
+          <p class="count">${list.length} ${list.length === 1 ? "project" : "projects"} in this section</p>
+          <div class="grid" id="list"></div>
+        </div>
+      </div>`;
+    $("#upload-form input[name=files]").addEventListener("change", (e) => {
+      const n = e.target.files.length;
+      $("#picked").textContent = n ? `${n} file${n > 1 ? "s" : ""} selected` : "No files selected";
+    });
+    $("#upload-form").addEventListener("submit", onUpload);
+    renderList(list);
+  }
+  function renderList(list) {
+    $("#list").innerHTML = list.length ? list.map((p) => {
+      const media = p.kind === "video"
+        ? (p.thumb ? `<img src="${esc(p.thumb)}" alt="">` : `<video src="${esc(p.file)}#t=0.1" muted preload="metadata"></video>`)
+        : `<img src="${esc(p.file)}" alt="${esc(p.title)}" loading="lazy">`;
+      return `<article class="item">
+        <div class="thumb">${media}</div>
+        <div class="info"><b>${esc(p.title)}</b><small>${esc(LABELS[p.section][p.category] || p.category)} &middot; ${p.width || "?"}&times;${p.height || "?"}</small></div>
+        <div class="acts">
+          <button class="btn small" type="button" data-act="edit" data-id="${p.id}">Edit</button>
+          <button class="btn small" type="button" data-act="replace" data-id="${p.id}">Replace file</button>
+          <button class="btn small danger" type="button" data-act="delete" data-id="${p.id}">Delete</button>
+        </div></article>`;
+    }).join("") : `<p class="empty">Nothing here yet. Upload your first ${tab === "video" ? "video" : "design"} on the left.</p>`;
+  }
+  $("#content").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const p = projects.find((x) => x.id === b.dataset.id); if (!p) return;
+    if (b.dataset.act === "edit") openEdit(p);
+    if (b.dataset.act === "replace") replaceFile(p);
+    if (b.dataset.act === "delete") removeProject(p);
+  });
+
+  async function onUpload(e) {
+    e.preventDefault();
+    const form = e.target, files = [...form.files.files], msg = $("#upload-msg"), btn = $("#upload-btn");
+    if (!files.length) return;
+    const category = form.category.value, title = form.title.value.trim(), description = form.description.value.trim();
+    const isVideo = tab === "video", failed = [];
+    btn.disabled = true;
+    let done = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      msg.className = "msg"; msg.textContent = `Uploading ${i + 1} of ${files.length}: ${f.name}`;
+      const name = files.length > 1 ? (title ? `${title} ${String(i + 1).padStart(2, "0")}` : baseName(f)) : (title || baseName(f));
+      try {
+        const { w, h } = await measure(f, isVideo);
+        const { project } = await api("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": mimeOf(f), "X-Section": tab, "X-Category": category, "X-Title": enc(name), "X-Description": enc(description), "X-Width": w, "X-Height": h },
+          body: f
+        });
+        if (isVideo) {
+          try { const frame = await videoFrame(f); await api(`/api/projects/${project.id}/thumb`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: frame }); }
+          catch { /* the site still previews the clip itself */ }
+        }
+        done++;
+      } catch (err) { failed.push(`${f.name}: ${err.message}`); }
+    }
+    btn.disabled = false;
+    msg.className = "msg " + (failed.length ? "bad" : "ok");
+    msg.innerHTML = `${done} of ${files.length} uploaded.` + (failed.length ? "<br>" + failed.map(esc).join("<br>") : "");
+    if (done) { form.reset(); $("#picked").textContent = "No files selected"; }
+    await render();
+  }
+
+  function openEdit(p) {
+    current = p;
+    const d = $("#edit"), f = $("#edit-form");
+    f.title.value = p.title; f.description.value = p.description || "";
+    f.category.innerHTML = options(p.section, p.category);
+    d.showModal();
+  }
+  $("#edit-cancel").onclick = () => $("#edit").close();
+  $("#edit-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await api(`/api/projects/${current.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: f.title.value, description: f.description.value, category: f.category.value }) });
+      $("#edit").close(); toast("Saved"); await render();
+    } catch (err) { toast(err.message, true); }
+  });
+  $("#edit-delete").onclick = () => { $("#edit").close(); removeProject(current); };
+
+  function replaceFile(p) {
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = p.kind === "video" ? "video/*" : "image/*";
+    input.onchange = async () => {
+      const f = input.files[0]; if (!f) return;
+      try {
+        toast("Replacing file…");
+        const { w, h } = await measure(f, p.kind === "video");
+        await api(`/api/projects/${p.id}/file`, { method: "PUT", headers: { "Content-Type": mimeOf(f), "X-Width": w, "X-Height": h }, body: f });
+        if (p.kind === "video") {
+          try { const frame = await videoFrame(f); await api(`/api/projects/${p.id}/thumb`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: frame }); } catch {}
+        }
+        toast("File replaced"); await render();
+      } catch (err) { toast(err.message, true); }
+    };
+    input.click();
+  }
+  async function removeProject(p) {
+    if (!confirm(`Delete "${p.title}"? This removes the file from the server and cannot be undone.`)) return;
+    try { await api(`/api/projects/${p.id}`, { method: "DELETE" }); toast("Deleted"); await render(); }
+    catch (err) { toast(err.message, true); }
+  }
+
+  function renderProfile() {
+    $("#content").innerHTML = `
+      <div class="layout">
+        <form class="box" id="profile-form">
+          <h2>Profile photo</h2>
+          <label class="pick">Choose a professional photograph (JPG, PNG or WebP)
+            <input type="file" name="file" required accept="image/*">
+            <span class="sel" id="picked">No file selected</span>
+          </label>
+          <button class="btn solid" type="submit" id="profile-btn" style="width:100%">Save profile photo</button>
+          <div class="msg" id="profile-msg"></div>
+        </form>
+        <div class="box">
+          <h2>Current photo</h2>
+          <div class="profile-preview"><img src="${esc(settings.profile || "/assets/profile.jpg")}" alt="Current profile photo"></div>
+          <p class="note">Shown in the homepage hero. The site keeps the photo's proportions and crops only if needed, so it never looks stretched. Portrait photos work best.</p>
+        </div>
+      </div>`;
+    $("#profile-form input[name=file]").addEventListener("change", (e) => { $("#picked").textContent = e.target.files[0] ? e.target.files[0].name : "No file selected"; });
+    $("#profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target.file.files[0]; if (!f) return;
+      const msg = $("#profile-msg"); $("#profile-btn").disabled = true; msg.className = "msg"; msg.textContent = "Uploading…";
+      try {
+        await api("/api/settings/profile", { method: "PUT", headers: { "Content-Type": mimeOf(f) }, body: f });
+        msg.className = "msg ok"; msg.textContent = "Profile photo saved. It now appears on the homepage.";
+        await render();
+      } catch (err) { msg.className = "msg bad"; msg.textContent = err.message; }
+      finally { $("#profile-btn").disabled = false; }
+    });
+  }
+
+  if (token()) login(token()); // re-open the admin if the browser tab still has a session
+})();
+</script>
+</body>
+</html>
